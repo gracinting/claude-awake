@@ -1,0 +1,4 @@
+# Compiled menu bar app (built by menubar/build.sh / install.sh)
+menubar/build/
+
+.DS_Store
