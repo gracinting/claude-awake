@@ -76,6 +76,10 @@ EOF
 chown "$USER_NAME":staff "$AGENT_PLIST"; chmod 644 "$AGENT_PLIST"
 launchctl bootstrap "gui/$USER_ID" "$AGENT_PLIST"
 
+# --- 3. usage limits in the menu bar (Company + Personal) ---------------------
+echo
+sudo -u "$USER_NAME" -H "$HERE/usage/setup-usage.sh"
+
 echo
 echo "Installed. Look for the cup icon in your menu bar."
 echo "  status:  claude-awake status"
