@@ -31,15 +31,28 @@ add_status_line() {  # $1 = settings.json path, $2 = label
   local file="$1" cmd="$REPORTER $2"
   [ -f "$file" ] || echo '{}' > "$file"
   local current
-  current=$("$JQ" -r '.statusLine.command // ""' "$file")
+  if ! current=$("$JQ" -r '.statusLine.command // ""' "$file" 2>/dev/null); then
+    echo "  ! $file isn't valid JSON. Left it unchanged; fix it and re-run this script."
+    return
+  fi
   if [ -n "$current" ] && [[ "$current" != *claude-usage-statusline.sh* ]]; then
     echo "  ! $file already has a status line ($current). Left it alone;"
     echo "    $2 usage won't be reported until you remove it and re-run this script."
     return
   fi
-  cp "$file" "$file.bak-claude-awake"
-  "$JQ" --arg cmd "$cmd" '.statusLine = {type: "command", command: $cmd, padding: 0}' \
-    "$file.bak-claude-awake" > "$file"
+  # Keep the backup from the FIRST run: it's the only copy of your settings from
+  # before claude-awake touched them. Later runs must not overwrite it.
+  [ -e "$file.bak-claude-awake" ] || cp "$file" "$file.bak-claude-awake"
+  # Build from the CURRENT file (never the backup), so changes you made since the
+  # first run are kept. Write to a temp file and move it into place, so a jq error
+  # can't leave settings.json half-written.
+  local tmp="$file.claude-awake.$$.tmp"
+  if "$JQ" --arg cmd "$cmd" '.statusLine = {type: "command", command: $cmd, padding: 0}' \
+       "$file" > "$tmp"; then
+    mv "$tmp" "$file"
+  else
+    rm -f "$tmp"; echo "  ! Couldn't update $file (is it valid JSON?). Left it unchanged."; return
+  fi
   echo "  ✓ $2 reporting via $file"
 }
 
