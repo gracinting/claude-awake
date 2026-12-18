@@ -70,6 +70,50 @@ The app never needs admin rights. It reads the service's status file and writes
 `on`/`off` to `/Library/Application Support/claude-awake/mode`, which the installer makes
 owned by you. Quitting the app leaves the service running with its current setting.
 
+## Usage limits (two accounts)
+
+The menu also shows your Claude plan's usage limits for two accounts, **Company** and
+**Personal**, and puts the higher 5-hour % next to the cup (☕ 55%). It turns orange at
+75% and red at 90%.
+
+```
+Company  updated 2m ago
+    5-hour    55%   resets in 4h 9m
+    Weekly    52%   resets Sat 1:00 AM
+Personal  updated 1h ago
+    5-hour    12%   resets in 2h 30m
+    Weekly    30%   resets Mon 9:00 AM
+```
+
+**How it gets the numbers.** Claude Code sends usage limits to
+[status line](https://code.claude.com/docs/en/statusline) scripts after each reply
+(`rate_limits.five_hour` / `seven_day`, for Pro, Max and Ultra plans). The installer adds a
+small status line to each account's config folder. Each time Claude replies, the script saves
+that account's numbers to `~/Library/Application Support/claude-awake/usage/`, and it also
+shows them in your terminal's status line. Nothing reads your login tokens or calls
+undocumented APIs.
+
+| Account | Command | Config folder |
+|---|---|---|
+| Company | `claude` (also used by cmux, VS Code) | `~/.claude` |
+| Personal | `claude-personal` | `~/.claude-personal` |
+
+`claude-personal` is Claude Code with its own config folder, so it has its own login,
+history and settings. Sign it in once:
+
+```bash
+claude-personal auth login
+```
+
+**Limits of this approach**
+- Numbers update only while a terminal session for that account is running (the CLI, cmux
+  or the VS Code extension). The menu shows the last known values and how old they are.
+  If a window resets after the last update, the menu shows `—` instead of stale numbers.
+- Desktop-app sessions don't run status lines, so they don't report.
+- If you already had a status line, setup leaves it alone and says so.
+
+To set this up without reinstalling everything, run `./usage/setup-usage.sh` (no sudo).
+
 ## Use
 
 ```bash
